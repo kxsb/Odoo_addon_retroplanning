@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="app_template" name="SOL Planning">
+        <html lang="fr">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <title>SOL Planning</title>
+                <link rel="stylesheet" href="/sol_retroplanning/static/src/css/app.css?v=048"/>
+                <script type="module" src="/sol_retroplanning/static/src/js/app.js?v=048"></script>
+            </head>
+            <body>
+                <div id="app" t-att-data-csrf="csrf_token">
+                    <p class="loading">Chargement de SOL Planning…</p>
+                </div>
+                <dialog id="editor" aria-labelledby="editor-title"></dialog>
+                <div id="toast" role="status" aria-live="polite"></div>
+            </body>
+        </html>
+    </template>
+</odoo>

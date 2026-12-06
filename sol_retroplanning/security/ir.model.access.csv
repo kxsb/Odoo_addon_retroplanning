@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_retroplanning_plan_admin,retroplanning.plan.admin,model_sol_retroplanning_plan,base.group_system,1,1,1,1
+access_retroplanning_plan_manager,retroplanning.plan.manager,model_sol_retroplanning_plan,group_retroplanning_manager,1,1,1,1
+access_retroplanning_axis_admin,retroplanning.axis.admin,model_sol_retroplanning_axis,base.group_system,1,1,1,1
+access_retroplanning_axis_manager,retroplanning.axis.manager,model_sol_retroplanning_axis,group_retroplanning_manager,1,1,1,1
+access_retroplanning_activity_admin,retroplanning.activity.admin,model_sol_retroplanning_activity,base.group_system,1,1,1,1
+access_retroplanning_activity_manager,retroplanning.activity.manager,model_sol_retroplanning_activity,group_retroplanning_manager,1,1,1,1
+access_retroplanning_todo_admin,retroplanning.todo.admin,model_sol_retroplanning_todo,base.group_system,1,1,1,1
+access_retroplanning_todo_manager,retroplanning.todo.manager,model_sol_retroplanning_todo,group_retroplanning_manager,1,1,1,1
+access_todo_slot_admin,retroplanning.todo.slot.admin,model_sol_retroplanning_todo_slot,base.group_system,1,1,1,1
+access_todo_slot_manager,retroplanning.todo.slot.manager,model_sol_retroplanning_todo_slot,group_retroplanning_manager,1,1,1,1

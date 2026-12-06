@@ -1,0 +1,15 @@
+{
+    'name': 'SOL - Rétroplanning',
+    'summary': 'Pilotage stratégique et rétroplanning Gantt',
+    'version': '18.0.0.4.8',
+    'category': 'Productivity',
+    'author': 'Mouvement Sol',
+    'website': 'https://sol-monnaies-locales.org',
+    'license': 'LGPL-3',
+    'depends': ['base', 'web', 'calendar'],
+    'data': ['security/groups.xml', 'security/ir.model.access.csv', 'security/todo_rules.xml', 'views/templates.xml', 'views/menu.xml'],
+    'assets': {'web.assets_backend': ['sol_retroplanning/static/src/odoo/client.js', 'sol_retroplanning/static/src/odoo/client.xml']},
+    'application': True,
+    'installable': True,
+    'auto_install': False,
+}

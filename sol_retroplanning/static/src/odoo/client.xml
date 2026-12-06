@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve"><t t-name="sol_retroplanning.Workspace"><div class="h-100 w-100 d-flex flex-column" style="min-height:0;"><iframe title="SOL Planning" src="/sol/retroplanning?embedded=1" class="w-100 flex-grow-1 border-0" style="min-height:0;"/></div></t></templates>

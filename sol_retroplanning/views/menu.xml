@@ -1,0 +1,4 @@
+<odoo>
+    <record id="action_retroplanning_client" model="ir.actions.client"><field name="name">Rétroplanning</field><field name="tag">sol_retroplanning.workspace</field><field name="target">current</field></record>
+    <menuitem id="menu_retroplanning_root" name="Rétroplanning" action="action_retroplanning_client" groups="base.group_system,sol_retroplanning.group_retroplanning_manager" sequence="80"/>
+</odoo>

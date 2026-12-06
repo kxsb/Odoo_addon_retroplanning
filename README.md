@@ -12,6 +12,11 @@ Addon de planification stratégique et quotidienne développé pour le Mouvement
 - Import et export XLSX dans un modèle intégré, sans dépendance à un classeur externe.
 - Interface intégrée à Odoo et mode autonome, panneau latéral rétractable.
 
+<img width="2379" height="938" alt="image" src="https://github.com/user-attachments/assets/11b845a0-17e5-4994-a165-744d26e16f8a" />
+
+<img width="2089" height="1072" alt="image" src="https://github.com/user-attachments/assets/0882c828-096a-4ca2-a9d1-fc036e393678" />
+
+
 ## Installation
 
 Lire **[le guide d’installation et de recette](docs/INSTALLATION.md)** avant toute installation en production.
@@ -29,3 +34,5 @@ L’export XLSX conserve au maximum 5 axes, 12 activités par axe et 10 sous-tâ
 Version candidate, reconstruite à partir d’une archive du module testé et des correctifs 028, 029 V2 et 030 vérifiés par SHA-256. Contrôles de syntaxe Python/JavaScript/XML et test isolé d’aller-retour XLSX effectués. La suite métier Odoo et la recette complète sur une base de préproduction restent obligatoires avant mise en production.
 
 Licence déclarée dans le manifeste : LGPL-3 ; voir [LICENSE](LICENSE) et [COPYING](COPYING).
+
+

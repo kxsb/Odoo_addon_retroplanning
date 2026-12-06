@@ -1,0 +1,1 @@
+# Odoo_addon_retroplanning

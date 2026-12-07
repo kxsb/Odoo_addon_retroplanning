@@ -202,7 +202,9 @@ export function gantt(rows, ix, tl, today, leftCell, unlocked=false, outlineHead
             const layer=heatLayer(r,tl,ix,summary);
             return `<div class="g-row axis heat-axis"><div class="g-left">${leftCell(r,true)}</div><div class="g-track" style="min-height:${layer.height}px">${layer.html}${todayMarker}</div></div>`;
         }
-        let bar=''; if(r.t&&r.t.date_start){const s=day(r.t.date_start),e=day(r.t.date_end||r.t.date_start)+DAY, l=tl.px(s), right=tl.px(e);if(e>tl.start&&s<tl.end){const status=ix.status.get(r.t.id);bar=`<button class="g-bar color-${r.a.color} ${status==='done'?'is-done':''} ${!r.t.date_end?'is-point':''}" style="left:${l}px;width:${Math.max(7,right-l)}px" data-act="edit-task" ${unlocked?'data-drag="1"':''} data-id="${r.t.id}" title="${esc(r.t.name)} · ${esc(fmt(r.t.date_start))} – ${esc(fmt(r.t.date_end))} · ${labels[status]}">${status==='done'?'✓ ':''}${esc(r.t.name)}</button>`;}}
+        let bar=''; if(r.t&&r.t.date_start){const s=day(r.t.date_start),e=day(r.t.date_end||r.t.date_start)+DAY, l=tl.px(s), right=tl.px(e);if(e>tl.start&&s<tl.end){const status=ix.status.get(r.t.id);
+        const resizable=unlocked&&r.t.date_end&&s>=tl.start&&e<=tl.end;
+        bar=`<button class="g-bar color-${r.a.color} ${status==='done'?'is-done':''} ${!r.t.date_end?'is-point':''}" style="left:${l}px;width:${Math.max(7,right-l)}px" data-act="edit-task" ${unlocked?'data-drag="1"':''} data-id="${r.t.id}" title="${esc(r.t.name)} · ${esc(fmt(r.t.date_start))} – ${esc(fmt(r.t.date_end))} · ${labels[status]}">${status==='done'?'✓ ':''}${esc(r.t.name)}${resizable?'<span class="g-resize-grip start" data-gantt-edge="start" aria-hidden="true"></span><span class="g-resize-grip end" data-gantt-edge="end" aria-hidden="true"></span>':''}</button>`;}}
         return `<div class="g-row ${r.kind}"><div class="g-left">${leftCell(r,true)}</div><div class="g-track">${bar}${todayMarker}</div></div>`;
     }).join('')}</div></div>`;
 }

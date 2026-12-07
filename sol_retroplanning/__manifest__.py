@@ -1,7 +1,7 @@
 {
     'name': 'SOL - Rétroplanning',
     'summary': 'Pilotage stratégique et rétroplanning Gantt',
-    'version': '18.0.0.4.8',
+    'version': '18.0.0.4.9',
     'category': 'Productivity',
     'author': 'Mouvement Sol',
     'website': 'https://sol-monnaies-locales.org',

@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+from ..resource_utils import clean_resources
 
 
 class RetroplanningActivity(models.Model):
@@ -8,6 +9,7 @@ class RetroplanningActivity(models.Model):
     _order = 'sequence, id'
 
     name = fields.Char(required=True)
+    resources = fields.Json(string="Ressources", default=lambda self: [], copy=True)
     axis_id = fields.Many2one('sol.retroplanning.axis', required=True, ondelete='cascade', index=True)
     plan_id = fields.Many2one(related='axis_id.plan_id', store=True, index=True)
     parent_id = fields.Many2one('sol.retroplanning.activity', ondelete='cascade', index=True)
@@ -32,3 +34,11 @@ class RetroplanningActivity(models.Model):
                 raise ValidationError('Une sous-tâche doit appartenir à une activité du même axe (un seul niveau).')
             if any(child.axis_id != rec.axis_id for child in rec.child_ids):
                 raise ValidationError('Les sous-tâches doivent rester dans le même axe.')
+
+    @api.constrains('resources')
+    def _check_resources(self):
+        for rec in self:
+            try:
+                clean_resources(rec.resources)
+            except ValueError as exc:
+                raise ValidationError(str(exc)) from exc

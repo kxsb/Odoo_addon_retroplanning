@@ -199,3 +199,424 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sandbox-key{border-style:dashed}.synced-key{background:#e2f1e9}.attention-key{background:#fff3dc;border-color:#e4c98f}.agenda-key{background:#e7eef6;color:#506c87}
 .sync-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px}.sync-actions button{white-space:normal;text-align:left}
 @media(max-width:1100px){.todo-card.scheduled .todo-sync-word{display:none}.todo-sync-label{padding:1px 3px}}
+
+/* Action outline — compact, full-height workspace, without changing Gantt or To-do. */
+.shell:has(.action-layout){height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.action-layout{display:flex;flex-direction:column;min-height:0;min-width:0;padding:0 16px 8px}
+.action-layout .compact-header{flex:none;padding:7px 0 6px;margin-bottom:5px;gap:6px 10px}
+.action-layout .compact-header .primary-tab{min-height:32px;padding:5px 9px}
+.action-layout .compact-controls{flex:0 1 auto;min-height:0;margin-left:auto;justify-content:flex-end;gap:5px}
+.action-layout .compact-controls:has(#context-tools:not(:empty)){flex:1 1 100%;justify-content:space-between}
+.action-layout .workspace{flex:1;min-height:0;display:flex;flex-direction:column}
+.action-layout #content{flex:1;min-height:0;display:flex;flex-direction:column}
+.action-layout .list-scroll{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+.action-layout .tasks td{height:36px;padding-top:3px;padding-bottom:3px}
+.action-layout .row-name{min-height:26px}
+.action-layout .tasks th{padding-top:8px;padding-bottom:8px}
+.outline-grip{display:inline-grid;place-items:center;flex:none;width:19px;height:24px;padding:0;border:1px solid #d5e0d6;border-radius:4px;background:#fff;color:#456a5b;font-size:17px;line-height:1;cursor:grab}
+.outline-grip:active{cursor:grabbing}
+.tasks tr[data-order-id] td:first-child{box-shadow:inset 2px 0 #dce8df}
+.tasks tr.order-source td{opacity:.42}
+.tasks tr.order-before td{box-shadow:inset 0 3px #176c58!important}
+.tasks tr.order-after td{box-shadow:inset 0 -3px #176c58!important}
+.outline-move-hint{font-size:11px;color:var(--brand);font-weight:600;display:inline-flex;align-items:center;gap:6px}
+@media(max-width:700px){.shell:has(.action-layout){height:auto;min-height:100vh;overflow:visible}.action-layout{padding:0 8px 8px}.action-layout .list-scroll{max-height:70vh}.action-layout .compact-controls{flex:1 1 100%}}
+
+/* SOL Planning — ressources, dans les fiches uniquement. */
+.resources-editor{margin:0;padding:9px 11px;border:1px solid var(--line);border-radius:8px;min-width:0;display:grid;gap:7px}
+.resources-editor legend{font-size:12px;font-weight:650;padding:0 6px}
+.resource-count{margin-left:7px;color:var(--muted);font-size:10px;font-weight:400}
+.resource-list{display:grid;gap:7px;min-width:0}
+.resource-row{display:grid;gap:5px;border:1px solid var(--line);border-radius:7px;background:#f8faf8;padding:6px;min-width:0}
+.resource-line{display:grid;grid-template-columns:24px minmax(0,1fr) auto 23px;align-items:center;gap:5px;min-width:0}
+#editor .resource-line input.resource-url{padding:6px 7px;font-size:12px;min-width:0;font-weight:400}
+.resource-favicon,.resource-remove{width:24px;height:26px;padding:2px;border:0;background:transparent;color:var(--muted);font-size:16px;border-radius:4px;display:grid;place-items:center;cursor:pointer}
+.resource-favicon img{width:16px;height:16px;object-fit:contain}.resource-favicon:disabled{opacity:.55;cursor:default}
+.resource-open{font-size:11px;color:var(--brand);white-space:nowrap;text-decoration:underline}.resource-remove:hover{color:#b42318;background:#fbe8e6}
+.resource-description-toggle{justify-self:start;border:0;background:none;color:var(--brand);font-size:11px;padding:3px 4px;cursor:pointer}
+#editor textarea.resource-description{padding:6px 8px;font-size:12px;font-weight:400;min-height:44px}
+.resource-add{justify-self:start}.resources-editor [hidden]{display:none!important}
+#editor .dialog-body:has(.resources-editor){max-height:65vh;overflow:auto;min-height:0}
+
+/* Ressources V2 : liens verrouilles et favicons */
+
+.resource-line{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    min-width:0;
+}
+
+.resource-line .resource-url,.resource-link-v2{
+    flex:1;
+    min-width:0;
+}
+
+.resource-link-v2{
+    font-size:12px;
+    color:var(--brand);
+    text-decoration:underline;
+    text-underline-offset:2px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    padding:5px 0;
+}
+
+.resource-favicon,.resource-edit,.resource-remove,.resource-open{
+    flex:none;
+}
+
+.resource-favicon{
+    width:24px;
+    height:24px;
+    background:#e4ede7;
+    border:1px solid #d5e2d9;
+    border-radius:6px;
+    font-size:12px;
+    font-weight:650;
+    color:var(--brand);
+}
+
+.resource-edit{
+    border:0;
+    border-radius:5px;
+    background:transparent;
+    color:var(--brand);
+    width:24px;
+    height:26px;
+    padding:2px;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.resource-edit:hover,.resource-favicon:hover{
+    background:#dcece3;
+}
+
+/* Creation d'axe en fin de plan d'action */
+.action-layout .tasks tr.axis-add-row td{
+    padding:12px 10px;
+    height:auto;
+    border-bottom:0;
+    background:#fff;
+}
+
+.axis-add-button{
+    border:1px dashed #b6cbbf;
+    background:#f7faf7;
+    color:var(--brand);
+    font-weight:600;
+}
+
+.axis-add-button:hover{
+    background:#e5f1e9;
+    border-color:var(--brand);
+}
+
+/* Bandeau : commande d'affichage dans le coin droit */
+
+.main .compact-header{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:start;
+    gap:8px;
+}
+
+.header-work-controls{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:6px 10px;
+    min-width:0;
+}
+
+.compact-header > .mode-link{
+    justify-self:end;
+    align-self:start;
+    margin:0;
+    white-space:nowrap;
+}
+
+.header-work-controls .compact-controls{
+    min-width:0;
+}
+
+@media(max-width:700px){
+    .main .compact-header{
+        grid-template-columns:minmax(0,1fr);
+    }
+
+    .compact-header > .mode-link{
+        grid-row:1;
+    }
+}
+
+/* Ordre des commandes V2 */
+
+.header-work-controls > .compact-identity{
+    order:0;
+}
+
+.header-work-controls > .primary-tabs{
+    order:1;
+}
+
+.header-work-controls > .compact-controls{
+    order:2;
+    flex:1 1 auto;
+    min-width:0;
+}
+
+.compact-header .header-work-controls > .heading-actions{
+    order:3;
+    margin-left:0;
+    flex-shrink:0;
+}
+
+/* Bandeau V3 */
+
+.shell .main .compact-header{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px 10px;
+}
+
+/* Reunir les commandes dans un seul espace flexible */
+
+.header-work-controls,
+.header-work-controls > .compact-controls{
+    display:contents;
+}
+
+/* Premiere ligne : commandes generales */
+
+.header-work-controls > .compact-identity{
+    order:0;
+}
+
+.header-work-controls > .primary-tabs{
+    order:1;
+    flex-shrink:0;
+}
+
+.compact-header .compact-controls > .tools{
+    order:2;
+    margin-left:auto;
+    min-width:0;
+}
+
+.compact-header .header-work-controls > .heading-actions{
+    order:3;
+    margin-left:0;
+    flex-shrink:0;
+}
+
+/* Dans la To-do, la recherche est masquee */
+
+.compact-header:has(.tools[hidden]) .heading-actions{
+    margin-left:auto;
+}
+
+.main .compact-header > .mode-link{
+    order:4;
+    align-self:center;
+    margin:0;
+    flex-shrink:0;
+}
+
+/* Deuxieme ligne : commandes propres a chaque vue */
+
+.compact-header #context-tools{
+    order:5;
+    flex:1 0 100%;
+    min-width:0;
+    gap:6px;
+}
+
+.compact-header #context-tools:empty,
+.compact-header .tools[hidden]{
+    display:none;
+}
+
+@media(max-width:850px){
+    .compact-header .compact-controls > .tools{
+        margin-left:0;
+    }
+}
+
+/* Masquage de la legende de densite */
+.heat-legend {
+    display: none !important;
+}
+
+/* Gantt : occupation maximale de la hauteur disponible */
+
+.shell .main:has(.gantt-scroll){
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
+    box-sizing:border-box;
+    min-height:0;
+    padding-bottom:10px;
+    overflow:hidden;
+}
+
+.main:has(.gantt-scroll) > .compact-header{
+    flex:0 0 auto;
+}
+
+.main:has(.gantt-scroll) > .workspace{
+    display:flex;
+    flex-direction:column;
+    flex:1 1 0;
+    min-height:0;
+    overflow:hidden;
+}
+
+.workspace > #content:has(.gantt-scroll){
+    display:flex;
+    flex-direction:column;
+    flex:1 1 0;
+    min-height:0;
+    overflow:hidden;
+}
+
+.main .workspace #content > .gantt-scroll{
+    flex:1 1 0;
+    height:auto;
+    min-height:0;
+    max-height:none !important;
+    overflow:auto;
+}
+
+/* Gantt : redimensionnement des activites */
+
+.g-bar[data-drag]{
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+}
+
+.g-resize-grip{
+    position:absolute;
+    top:3px;
+    bottom:3px;
+    width:min(9px,30%);
+    border-radius:3px;
+    background:rgba(255,255,255,.22);
+    cursor:ew-resize;
+    z-index:2;
+}
+
+.g-resize-grip.start{left:2px;}
+.g-resize-grip.end{right:2px;}
+
+.g-resize-grip::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:25%;
+    bottom:25%;
+    width:4px;
+    transform:translateX(-50%);
+    border-left:1px solid #ffffffb0;
+    border-right:1px solid #ffffffb0;
+}
+
+.g-resize-grip:hover{
+    background:rgba(255,255,255,.5);
+}
+
+.g-bar[data-drag]:has(.g-resize-grip){
+    padding-left:14px;
+    padding-right:14px;
+}
+
+/* Deplacement integre a l'en-tete du plan d'action */
+
+.tasks .outline-header{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:6px 12px;
+}
+
+.tasks .outline-inline-lock{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:11px;
+    font-weight:500;
+    padding:4px 8px;
+    min-height:26px;
+    white-space:nowrap;
+    cursor:pointer;
+}
+
+.tasks .outline-inline-lock input{
+    width:14px;
+    height:14px;
+    margin:0;
+}
+
+/* Plan d'action : tri des colonnes */
+
+.action-sort-heading{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    min-width:0;
+}
+
+.action-sort-button{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    border:0;
+    background:transparent;
+    padding:3px 0;
+    font:inherit;
+    color:inherit;
+    white-space:nowrap;
+    cursor:pointer;
+}
+
+.action-sort-arrow{
+    font-size:14px;
+    color:#91a69a;
+    line-height:1;
+}
+
+.action-sort-button:hover,
+.action-sort-button.active,
+.action-sort-button.active .action-sort-arrow{
+    color:var(--brand);
+}
+
+.action-sort-reset{
+    display:inline-grid;
+    place-items:center;
+    flex:none;
+    width:19px;
+    height:21px;
+    padding:0;
+    border:0;
+    border-radius:4px;
+    background:transparent;
+    color:var(--muted);
+    font-size:17px;
+    cursor:pointer;
+}
+
+.action-sort-reset:hover:not(:disabled){
+    background:#e2ede5;
+    color:var(--brand);
+}
+
+.action-sort-reset:disabled{
+    opacity:.25;
+    cursor:default;
+}

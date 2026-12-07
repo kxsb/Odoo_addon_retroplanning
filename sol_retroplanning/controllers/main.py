@@ -8,7 +8,9 @@ from .agenda import calendar_payload
 from .daily import daily_payload
 from odoo.http import content_disposition
 from lxml.etree import XMLSyntaxError
-from .xlsx_io import parse_workbook, export_workbook, MAX_FILE as MAX_XLSX_FILE
+from .xlsx_io import MAX_FILE as MAX_XLSX_FILE
+from .xlsx_dynamic import parse_any, export_dynamic
+from ..resource_utils import clean_resources, decode_resources
 
 COLORS = ('teal', 'blue', 'violet', 'amber', 'rose', 'slate')
 
@@ -32,6 +34,18 @@ def as_date(value):
 
 def next_sequence(records):
     return max(records.mapped('sequence'), default=0) + 10
+
+
+def reordered_ids(current, expected, source, target, side):
+    """Return a permutation of the exact sibling set, never change hierarchy."""
+    if (not isinstance(expected, list) or any(type(i) is not int or i <= 0 for i in expected)
+            or type(source) is not int or type(target) is not int
+            or side not in ('before', 'after') or expected != current
+            or source not in current or target not in current or source == target):
+        raise ValidationError('Déplacement invalide ou liste modifiée ailleurs. Actualisez le plan d’action.')
+    result = [i for i in current if i != source]
+    result.insert(result.index(target) + (side == 'after'), source)
+    return result
 
 
 class SolRetroplanningController(http.Controller):
@@ -78,8 +92,8 @@ class SolRetroplanningController(http.Controller):
             result['plan_id'] = selected.id
             axes = env['sol.retroplanning.axis'].search([('plan_id', '=', selected.id)])
             tasks = env['sol.retroplanning.activity'].search([('axis_id', 'in', axes.ids)])
-            result['axes'] = [{'id': a.id, 'name': a.name, 'color': a.color, 'sequence': a.sequence} for a in axes]
-            result['tasks'] = [{'id': t.id, 'axis_id': t.axis_id.id, 'parent_id': t.parent_id.id or None, 'name': t.name, 'sequence': t.sequence, 'date_start': str(t.date_start) if t.date_start else '', 'date_end': str(t.date_end) if t.date_end else '', 'priority': t.priority or '', 'done': t.done, 'comment': t.comment or ''} for t in tasks]
+            result['axes'] = [{'id': a.id, 'name': a.name, 'color': a.color, 'sequence': a.sequence, 'resources': a.resources or []} for a in axes]
+            result['tasks'] = [{'id': t.id, 'axis_id': t.axis_id.id, 'parent_id': t.parent_id.id or None, 'name': t.name, 'sequence': t.sequence, 'date_start': str(t.date_start) if t.date_start else '', 'date_end': str(t.date_end) if t.date_end else '', 'priority': t.priority or '', 'done': t.done, 'comment': t.comment or '', 'resources': t.resources or []} for t in tasks]
             result['timezone'] = env.user.tz or 'UTC'
         return self._json(result)
 
@@ -114,7 +128,7 @@ class SolRetroplanningController(http.Controller):
         uploaded = request.httprequest.files.get('xlsx')
         if uploaded is None or not uploaded.filename or not uploaded.filename.lower().endswith('.xlsx'):
             raise ValidationError('Sélectionnez un fichier .xlsx.')
-        return parse_workbook(uploaded.read(MAX_XLSX_FILE + 1))
+        return parse_any(uploaded.read(MAX_XLSX_FILE + 1))
 
     @http.route('/sol/retroplanning/api/xlsx/preview', type='http', auth='user', methods=['POST'], csrf=True)
     def xlsx_preview(self, **kw):
@@ -154,9 +168,9 @@ class SolRetroplanningController(http.Controller):
                 plan = env['sol.retroplanning.plan'].create({'name': name, 'date_start': start, 'date_end': end, 'description': desc, 'calendar_user_ids': [(6, 0, users.ids)]})
                 Task = env['sol.retroplanning.activity']
                 def vals(t, axis, parent, seq):
-                    return {k:t[k] for k in ('name','date_start','date_end','priority','done','comment')} | {'axis_id':axis.id,'parent_id':parent,'sequence':seq}
+                    return {k:t[k] for k in ('name','date_start','date_end','priority','done','comment')} | {'axis_id':axis.id,'parent_id':parent,'sequence':seq, 'resources':clean_resources(t.get('resources'))}
                 for i, a in enumerate(parsed['axes'], 1):
-                    axis = env['sol.retroplanning.axis'].create({'name': a['name'], 'plan_id': plan.id, 'color': a['color'], 'sequence': i*10})
+                    axis = env['sol.retroplanning.axis'].create({'name': a['name'], 'plan_id': plan.id, 'color': a['color'], 'sequence': i*10, 'resources':clean_resources(a.get('resources'))})
                     for j, t in enumerate(a['activities'], 1):
                         parent = Task.create(vals(t, axis, False, j*10))
                         children = [vals(c, axis, parent.id, k*10) for k,c in enumerate(t['children'], 1)]
@@ -169,7 +183,7 @@ class SolRetroplanningController(http.Controller):
             return self._json({'error': str(exc)}, 400)
 
     @http.route('/sol/retroplanning/api/xlsx/export', type='http', auth='user', methods=['GET'])
-    def xlsx_export(self, plan_id=None, **kw):
+    def xlsx_export(self, plan_id=None, mode='complete', **kw):
         if not self._allowed():
             return self._json({'error': 'Accès interdit.'}, 403)
         try:
@@ -178,16 +192,29 @@ class SolRetroplanningController(http.Controller):
             axes = env['sol.retroplanning.axis'].search([('plan_id', '=', plan.id)], order='sequence,id')
             tasks = env['sol.retroplanning.activity'].search([('axis_id', 'in', axes.ids)], order='sequence,id')
             def task_data(t):
-                return {'name':t.name, 'date_start':str(t.date_start) if t.date_start else '', 'date_end':str(t.date_end) if t.date_end else '', 'priority':t.priority or '', 'done':t.done, 'comment':t.comment or ''}
-            rows = []
+                return {'name':t.name, 'date_start':str(t.date_start) if t.date_start else '', 'date_end':str(t.date_end) if t.date_end else '', 'priority':t.priority or '', 'done':t.done, 'comment':t.comment or '', 'resources':t.resources or []}
+            roots, children = {}, {}
+            for t in tasks:
+                if t.parent_id:
+                    children.setdefault(t.parent_id.id, []).append(t)
+                else:
+                    roots.setdefault(t.axis_id.id, []).append(t)
+            rows, seen = [], set()
             for axis in axes:
-                a = {'name':axis.name,'color':axis.color,'activities':[]}
-                for t in tasks.filtered(lambda t: t.axis_id == axis and not t.parent_id):
-                    a['activities'].append(task_data(t) | {'children':[task_data(c) for c in tasks.filtered(lambda c: c.parent_id == t)]})
+                a = {'name':axis.name,'color':axis.color,'activities':[], 'resources':axis.resources or []}
+                for t in roots.get(axis.id, []):
+                    kids = children.get(t.id, [])
+                    if any(c.axis_id.id != axis.id for c in kids):
+                        raise ValidationError('Hiérarchie incohérente : export annulé sans troncature.')
+                    a['activities'].append(task_data(t) | {'children':[task_data(c) for c in kids]})
+                    seen.add(t.id)
+                    seen.update(c.id for c in kids)
                 rows.append(a)
+            if seen != set(tasks.ids):
+                raise ValidationError('Hiérarchie incohérente : export annulé sans troncature.')
             data = {'name': plan.name, 'date_start': str(plan.date_start), 'date_end': str(plan.date_end), 'description': plan.description or '', 'axes': rows}
-            content = export_workbook(data)
-            filename = plan.name + '.xlsx'
+            content = export_dynamic(data, mode)
+            filename = plan.name + (' - Plan d’action.xlsx' if mode == 'simple' else ' - Rétroplanning.xlsx')
             return request.make_response(content, headers=[('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),('Content-Disposition',content_disposition(filename)),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff')])
         except AccessError:
             return self._json({'error': 'Accès interdit.'}, 403)
@@ -199,12 +226,14 @@ class SolRetroplanningController(http.Controller):
         if not self._allowed():
             return self._json({'error': 'Accès interdit.'}, 403)
         try:
-            if len(payload) > 40000:
+            if len(payload) > 150000:
                 raise ValidationError('Requête trop volumineuse.')
             data = json.loads(payload)
             if not isinstance(data, dict):
                 raise ValidationError('Requête invalide.')
             action = data.get('action')
+            if len(payload) > 40000 and action not in ('save_axis', 'save_task'):
+                raise ValidationError('Requête trop volumineuse.')
             extra = {}
             with request.env.cr.savepoint():
                 env = request.env
@@ -242,6 +271,8 @@ class SolRetroplanningController(http.Controller):
                     if color not in COLORS:
                         raise ValidationError('Couleur invalide.')
                     vals = {'name': clean_text(data.get('name'), 'Axe'), 'color': color}
+                    if 'resources' in data:
+                        vals['resources'] = decode_resources(data['resources'])
                     if data.get('id'):
                         axis = self._record('sol.retroplanning.axis', data['id'])
                         axis.write(vals)
@@ -365,7 +396,34 @@ class SolRetroplanningController(http.Controller):
                                 raise ValidationError('Valeur invalide.')
                             todo.write({'done_ids': [(4 if data['checked'] else 3, task.id)]})
                     plan_id = plan.id
-                elif action == 'move_task':
+                elif action == 'reorder_outline':
+                    plan = self._record('sol.retroplanning.plan', data.get('plan_id'))
+                    kind = data.get('kind')
+                    source, target = data.get('id'), data.get('target_id')
+                    # Serialize reorder requests for the same plan. No SQL writes.
+                    plan.check_access('read')
+                    env.cr.execute('SELECT id FROM sol_retroplanning_plan WHERE id = %s FOR UPDATE', (plan.id,))
+                    if kind == 'axis':
+                        model = env['sol.retroplanning.axis']
+                        domain = [('plan_id', '=', plan.id)]
+                    elif kind in ('task', 'child'):
+                        model = env['sol.retroplanning.activity']
+                        task = self._record('sol.retroplanning.activity', source)
+                        if task.plan_id != plan or bool(task.parent_id) != (kind == 'child'):
+                            raise ValidationError('Activité hors du groupe autorisé.')
+                        domain = [('axis_id', '=', task.axis_id.id), ('parent_id', '=', task.parent_id.id or False)]
+                    else:
+                        raise ValidationError('Type de déplacement invalide.')
+                    siblings = model.search(domain, order='sequence,id')
+                    siblings.check_access('write')
+                    ordered = reordered_ids(siblings.ids, data.get('expected'), source, target, data.get('side'))
+                    # Only sequence is changed; all IDs, parents, dates and links remain intact.
+                    for pos, record_id in enumerate(ordered, 1):
+                        rec = model.browse(record_id)
+                        if rec.sequence != pos * 10:
+                            rec.write({'sequence': pos * 10})
+                    plan_id = plan.id
+                elif action in ('move_task', 'resize_task'):
                     task = self._record('sol.retroplanning.activity', data.get('id'))
                     # Serialize calendar moves and reject stale edits.
                     env.cr.execute('SELECT id FROM sol_retroplanning_activity WHERE id = %s FOR UPDATE', (task.id,))
@@ -373,9 +431,22 @@ class SolRetroplanningController(http.Controller):
                     if task.date_start != as_date(data.get('old_start')) or task.date_end != as_date(data.get('old_end')):
                         raise ValidationError('Les dates ont changé. Actualisez le planning.')
                     start, end = as_date(data.get('date_start')), as_date(data.get('date_end'))
-                    if not start or not task.date_start or bool(end) != bool(task.date_end) or (end and end-start != task.date_end-task.date_start):
-                        raise ValidationError('Déplacement invalide : la durée doit rester identique.')
-                    task.write({'date_start': start, 'date_end': end})
+                    if action == 'resize_task':
+                        edge = data.get('edge')
+                        if task.plan_id.id != data.get('plan_id'):
+                            raise ValidationError('Rétroplanning invalide.')
+                        if not start or not end or not task.date_start or not task.date_end or end < start:
+                            raise ValidationError('Durée invalide.')
+                        if edge == 'start' and end == task.date_end:
+                            task.write({'date_start': start})
+                        elif edge == 'end' and start == task.date_start:
+                            task.write({'date_end': end})
+                        else:
+                            raise ValidationError('Redimensionnement invalide.')
+                    else:
+                        if not start or not task.date_start or bool(end) != bool(task.date_end) or (end and end-start != task.date_end-task.date_start):
+                            raise ValidationError('Déplacement invalide : la durée doit rester identique.')
+                        task.write({'date_start': start, 'date_end': end})
                     plan_id = task.plan_id.id
                 elif action == 'save_task':
                     priority = data.get('priority') or False
@@ -385,6 +456,8 @@ class SolRetroplanningController(http.Controller):
                     if not isinstance(comment, str) or len(comment) > 20000:
                         raise ValidationError('Commentaire invalide.')
                     vals = {'name': clean_text(data.get('name'), 'Activité'), 'date_start': as_date(data.get('date_start')), 'date_end': as_date(data.get('date_end')), 'priority': priority, 'done': data['done'], 'comment': comment}
+                    if 'resources' in data:
+                        vals['resources'] = decode_resources(data['resources'])
                     if data.get('id'):
                         task = self._record('sol.retroplanning.activity', data['id'])
                         task.write(vals)
